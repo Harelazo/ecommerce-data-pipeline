@@ -1,0 +1,15 @@
+# Virtual Environment
+.venv/
+venv/
+ENV/
+
+# Python bytecode (קבצים זמניים שנוצרים כשרצים קוד)
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# macOS specific (קבצי מערכת מעצבנים של מאק)
+.DS_Store
+.AppleDouble
+.LSOverride

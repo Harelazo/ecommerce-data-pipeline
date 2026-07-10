@@ -1,0 +1,6 @@
+customer_id,first_name,last_name,email,city,signup_date
+1,David,Cohen,david@example.com,Tel Aviv,2026-01-10
+2,Sarah,Levi,sarah@example.com,Jerusalem,2026-01-15
+3,Noam,Mizrahi,noam@example.com,Haifa,2026-01-20
+4,Yael,Avraham,yael@example.com,Beer Sheva,2026-01-25
+5,Eitan,Peretz,eitan@example.com,Ramat Gan,2026-01-28

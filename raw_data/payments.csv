@@ -1,0 +1,17 @@
+payment_id,order_id,payment_date,payment_method,payment_status,amount
+1,1,2026-02-01,credit_card,paid,4440
+2,2,2026-02-03,paypal,paid,285
+3,3,2026-02-10,credit_card,failed,250
+4,4,2026-02-12,credit_card,paid,4700
+5,5,2026-02-15,bank_transfer,pending,120
+6,6,2026-02-18,paypal,paid,250
+
+
+
+
+
+
+
+
+
+
