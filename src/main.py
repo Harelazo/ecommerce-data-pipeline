@@ -19,7 +19,17 @@ from src.validate import(
     check_invalid_foreign_keys,
     run_basic_validations,
 )
-
+from src.database import(
+    initialize_database,
+    clear_all_tables,
+)
+from src.load import(
+    load_customers,
+    load_products,
+    load_orders,
+    load_order_items,
+    load_payments
+)
 def print_dataframe(title: str, df) -> None:
     print()
     print(title)
@@ -50,6 +60,15 @@ basic_validation = run_basic_validations(customers_data,products_data,orders_dat
 
 if basic_validation.empty:
     print("Validation passed: no issues found.")
+    initialize_database()
+    clear_all_tables()
+    load_customers(customers_data)
+    load_products(products_data)
+    load_orders(orders_data)
+    load_order_items(order_items_data)
+    load_payments(payments_data)
+    print("Data loaded successfully")
 else:
     print_dataframe("VALIDATION REPORT", basic_validation)
+
 

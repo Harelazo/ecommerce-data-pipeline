@@ -1,170 +1,178 @@
 # DAILY_REPORT.md
 
 ## Date
-2026-07-10
+
+2026-07-11
 
 ## Project
+
 Project 2 — E-commerce Orders Data Pipeline
 
 ## Session Summary
 
-Started Project 2 and built the first working version of the pipeline.
+Completed Sprint 5 — Load to SQLite.
 
-Current pipeline:
+The project now has a complete working ETL pipeline:
 
-Raw CSV files
-→ Extract
-→ Transform
-→ Validate
-
-The main goal of this session was not only to write code, but to begin understanding how a Data Engineering pipeline is structured.
+Raw CSV files  
+→ Extract  
+→ Transform  
+→ Validate  
+→ Initialize SQLite  
+→ Clear previous data  
+→ Load clean data into database
 
 ## What We Completed
 
-### 1. Raw Data Design
+### 1. SQLite Database Layer
 
-Created raw sample CSV files for a small e-commerce business:
+Created:
 
-- customers.csv
-- products.csv
-- orders.csv
-- order_items.csv
-- payments.csv
+- `src/database.py`
+- `data/ecommerce.db`
 
-Understood the basic business meaning of each file:
+Added database connection logic with:
 
-- customers = who buys
-- products = what is sold
-- orders = orders created by customers
-- order_items = products inside each order
-- payments = payment records for orders
+- `create_connection(file_path)`
 
-Also discussed relationships between tables:
+Created all five SQLite tables:
 
-- orders.customer_id → customers.customer_id
-- order_items.order_id → orders.order_id
-- order_items.product_id → products.product_id
-- payments.order_id → orders.order_id
+- `customers`
+- `products`
+- `orders`
+- `order_items`
+- `payments`
 
-### 2. Extract Layer
+Used:
 
-Created `src/extract.py`.
+- `CREATE TABLE IF NOT EXISTS`
+- `PRIMARY KEY`
+- `NOT NULL`
+- SQLite types such as `INTEGER`, `TEXT`, and `REAL`
 
-Current function:
+### 2. Database Concepts Learned
 
-- `csv_to_df(file_path)`
+Understood the difference between:
 
-Purpose:
+- Connection — opens and manages communication with SQLite
+- Cursor — executes SQL commands
+- SQL — the language understood by the database
+- Commit — permanently saves database changes
+- Close — releases the database connection
 
-Read a CSV file into a Pandas DataFrame.
+Also understood the difference between:
 
-Learned:
+- `database.py` — creates and manages database structure
+- `load.py` — loads clean DataFrames into the database
 
-- CSV files are raw input.
-- DataFrames let us work with the data inside Python.
-- Extract should only read data, not clean it or validate it.
+### 3. Load Layer
 
-### 3. Transform Layer
+Created `src/load.py`.
 
-Created `src/transform.py`.
+Added:
 
-Current functions:
+- `load_customers`
+- `load_products`
+- `load_orders`
+- `load_order_items`
+- `load_payments`
 
-- `clean_customers`
-- `clean_products`
-- `clean_orders`
-- `clean_order_items`
-- `clean_payments`
+Each function uses Pandas:
 
-Transform currently handles:
+```python
+DataFrame.to_sql(...)
 
-- copying the original DataFrame before changing it
-- stripping extra spaces from strings
-- converting emails/statuses to lowercase
-- converting date columns with `pd.to_datetime`
-- converting numeric columns with `pd.to_numeric`
-- creating `line_total = quantity * unit_price`
+with:
 
-Important concept:
+if_exists="append"
+index=False
+4. Rerunnable Pipeline
 
-Transform changes raw data into clean, consistent data.
+The first repeated run caused:
 
-### 4. Validation Layer
+UNIQUE constraint failed: customers.customer_id
 
-Created `src/validate.py`.
+This happened because append tried to insert the same primary keys again.
 
-Current functions:
+Added:
 
-- `check_missing_values`
-- `check_duplicate_ids`
-- `check_invalid_foreign_keys`
-- `run_basic_validations`
+clear_all_tables()
 
-Validation currently checks:
+It deletes existing rows before loading the current clean dataset.
 
-- missing values
-- duplicate IDs
-- invalid relationships between tables
+Deletion order:
 
-Important concept:
+payments
+order_items
+orders
+products
+customers
 
-Validation does not clean the data.  
-Validation checks whether the data is reliable and reports problems.
+Used cursor.executescript() because multiple SQL statements were executed together.
 
-### 5. Main Pipeline
+5. Main Pipeline
 
-Updated `src/main.py` to orchestrate the current flow:
+Updated src/main.py.
 
-1. Read raw CSV files.
-2. Clean each DataFrame.
-3. Run basic validations.
-4. Print validation result.
+Current successful flow:
 
-Current expected result:
+Extract CSV files.
+Transform each DataFrame.
+Run validation.
+If validation fails, print the report.
+If validation passes:
+initialize the database
+clear existing rows
+load all five DataFrames
+print success message
 
-If the sample data is clean, the app should print that validation passed / no issues found.
+Current successful output:
 
-## Important Issues Solved
+Validation passed: no issues found.
+Data loaded successfully
+Important Engineering Lessons
+A DataFrame is temporary memory; SQLite provides persistent storage.
+Each module should have one clear responsibility.
+PRIMARY KEY constraints protect the database from duplicate IDs.
+A pipeline must define what happens when it runs more than once.
+The current load strategy is a full refresh:
+delete existing data
+reload all current data
+This is suitable for the current project, although larger real systems often use incremental loads or upserts.
+Current Status
 
-- Removed accidental `import this`, which printed “The Zen of Python”.
-- Fixed noisy validation output by making `check_missing_values` return only real missing-value issues.
-- Understood why `pd.concat` created a huge table full of `nan`/`NaT` when validation reports had different structures.
-- Understood that `df.round(2)` can create warnings when the DataFrame includes datetime columns.
+Completed:
 
-## Learning Preferences Confirmed
+Sprint 1 — Project Setup + Raw Data Design
+Sprint 2 — Extract
+Sprint 3 — Transform
+Sprint 4 — Validation
+Sprint 5 — Load to SQLite
 
-The user does not want to rush through functions.
+The project now has a complete end-to-end ETL pipeline.
 
-For future sessions, use this learning workflow:
+Next Session
 
-1. Explain the big-picture reason for the next step.
-2. Explain the Python / Pandas / Data Engineering concept clearly.
-3. Show a simple example outside the project.
-4. Only then give a small project task.
-5. Avoid giving “hints” that basically write the function.
-6. Let the user implement.
-7. Review only important issues.
+Start Sprint 6 — SQL Analytics.
 
-The user wants to learn how to think and build similar projects independently, not just finish this project quickly.
+Main goal:
 
-## Where We Stopped
+Query the populated SQLite database and generate business insights.
 
-We finished the basic versions of:
+Expected topics:
 
-- Sprint 1 — Raw Data Design
-- Sprint 2 — Extract
-- Sprint 3 — Transform
-- Sprint 4 — Validation
+SELECT
+FROM
+WHERE
+ORDER BY
+GROUP BY
+aggregate functions
+JOIN
 
-Next step:
+Potential first analyses:
 
-Start Sprint 5 — Load to SQLite.
-
-Before writing code, explain:
-
-- why CSV files are not enough
-- why DataFrames are temporary
-- why a database is useful
-- what the Load step means in ETL
-- what should go in `database.py`
-- what should go in `load.py`
+total revenue
+orders by status
+revenue by category
+best-selling products
+customer order totals

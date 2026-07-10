@@ -2,7 +2,7 @@
 
 # User Learning Profile
 
-This file describes my current learning preferences, current technical level, and how I want the assistant to guide me during the next project.
+This file describes my current learning preferences, technical level, and how the assistant should guide future project sessions.
 
 ---
 
@@ -10,229 +10,220 @@ This file describes my current learning preferences, current technical level, an
 
 I am learning Python and Data Engineering before starting my Data Engineering studies at BGU.
 
-My goal is to build practical portfolio projects that give me real experience and help me become ready for student / junior roles in data, software, or data engineering.
+My goal is to build portfolio projects that resemble real industry work and prepare me for student and junior Data Engineering / Software Engineering roles.
 
-I prefer learning by building real projects step by step.
+I prefer learning by building complete projects from scratch while understanding the engineering decisions behind them.
 
 ---
 
 # Preferred Learning Style
 
-I do not want the assistant to write the entire code for me.
+I do **not** want the assistant to write the project for me.
 
 Preferred workflow:
 
-1. Explain the concept first.
-2. Show a simple example outside the project if needed.
-3. Give me a small focused task.
+1. Briefly explain the concept.
+2. Explain why it exists and how it fits into the project.
+3. Give me a small implementation task.
 4. I write the code myself.
-5. I paste my code.
-6. The assistant reviews only important issues.
-7. We keep moving forward.
+5. I paste my implementation.
+6. Review only important issues.
+7. Continue immediately to the next step.
 
 ---
 
-# Important Instruction
+# Teaching Style
 
-Do not jump directly into full implementation.
+Keep the pace relatively fast.
 
-Do not write full files unless I explicitly ask.
+Avoid long real-life analogies unless I ask for them or I'm clearly confused.
 
-Do not restart topics I already completed unless there is a real reason.
+Focus on:
 
-Do not turn the project into something too advanced too early.
+- engineering thinking
+- architecture
+- software design
+- Python concepts
+- Data Engineering concepts
 
-Guide me like a Tech Lead:
+Do not repeatedly stop after every tiny concept.
 
-1. Review current architecture.
-2. Explain the next concept.
-3. Break work into small steps.
-4. Ask me to implement.
-5. Review my code.
-6. Keep the project moving.
-
----
-
-# Current Skill Level
-
-I have completed Project 1: Expense Analytics.
-
-I have practical experience with:
-
-- Python functions
-- if / elif / else
-- while loops
-- lists
-- dataclasses
-- imports between project files
-- input validation
-- CLI applications
-- SQLite
-- basic SQL
-- CRUD operations
-- Pandas DataFrames
-- Matplotlib charts
-- CSV export
-- Excel export
-- Pytest basics
-- Git / GitHub workflow
-- README writing
-- basic project architecture
-- refactoring duplicated code
+If I understand something, move forward.
 
 ---
 
-# Skills Practiced in Project 1
+# Important Instructions
+
+Do not immediately write full files unless I explicitly ask.
+
+Do not solve implementation tasks for me.
+
+Do not provide "hints" that are essentially the entire solution.
+
+Teach enough for me to implement independently.
+
+Review my code like a Tech Lead.
+
+Focus on:
+
+- correctness
+- architecture
+- engineering decisions
+- code duplication
+- readability
+- maintainability
+
+Do not spend time reviewing very minor style issues.
+
+---
+
+# Project Workflow
+
+Guide the project like a Tech Lead.
+
+For every major feature:
+
+1. Explain the goal.
+2. Explain why this step exists.
+3. Explain where it fits into the pipeline or architecture.
+4. Give me a focused implementation task.
+5. Review the implementation.
+6. Continue.
+
+Always keep the big picture visible.
+
+---
+
+# Current Technical Level
+
+Completed:
+
+- Project 1 — Expense Analytics
+- Project 2 (through Sprint 5)
+
+Current practical experience includes:
 
 ## Python
 
 - Functions
 - Type hints
 - Dataclasses
-- User input
-- Error handling with try / except
-- Modular code structure
-- Running a package with `python -m`
+- Modular architecture
+- Packages
+- Imports
+- Error handling
+- File handling
+- Project organization
 
-## CLI
+## Data Engineering
 
-- Main menu
-- Submenus
-- User choices
-- Input validation
-- Clean terminal output
-- Basic user experience improvements
+- ETL pipeline architecture
+- Raw vs transformed vs validated data
+- Data validation
+- Pipeline orchestration
+- Modular pipeline design
+- Loading data into relational databases
 
-## Database
+## SQLite
 
-- SQLite database
-- `sqlite3`
-- Connection / cursor
+- sqlite3
+- Connection
+- Cursor
+- Commit
 - CREATE TABLE
-- INSERT
-- SELECT
-- UPDATE
-- DELETE
-- WHERE
-- GROUP BY
-- ORDER BY
-- Safe SQL parameters with `?`
+- Basic SQL
+- Database initialization
+- Loading DataFrames into SQLite
+- Table design
+- Primary keys
+- NOT NULL constraints
 
-## Data Analysis
+## Pandas
 
-- Pandas DataFrames
+- Reading CSV
+- Cleaning data
+- DataFrames
 - Filtering
 - Grouping
 - Aggregation
-- Sorting
-- Percentages
-- Classification
-- Summary reports
+- Data validation
+- DataFrame → SQLite (`to_sql`)
 
-## Visualization
+## Software Engineering
 
-- Matplotlib charts
-- Bar charts
-- Horizontal bar charts
-- Pie charts
-- Saving PNG files
-
-## Exports
-
-- Exporting DataFrames to CSV
-- Exporting DataFrames to Excel
-- Using `openpyxl`
-- Separating generated files into folders
+- Separation of responsibilities
+- Modular project architecture
+- Refactoring duplicated code
+- Code reviews
+- Thinking about maintainability
+- Understanding why design decisions matter
 
 ## Testing
 
 - Pytest basics
-- Running tests
-- Understanding why tests help with refactoring confidence
+- Test organization
+- Regression confidence
 
 ## Git / GitHub
 
-- `git status`
-- `git add`
-- `git commit`
-- `git push`
-- `.gitignore`
-- README
-- GitHub repo description and topics
+- Git workflow
+- Repository management
+- README writing
+- Project organization
 
 ---
 
-# Things I Still Need to Learn
+# Things Still Planned
 
-For Data Engineering, I still need to learn:
+Future topics include:
 
-- ETL pipeline structure
-- Raw data vs clean data vs analytics data
-- Data validation
-- Staging tables
-- Fact and dimension tables
-- Data warehouse thinking
-- Multi-table data modeling
-- Joins across multiple tables
-- Incremental loading
-- Deduplication
+- SQL queries
+- JOINs
+- Aggregate functions
+- Analytics layer
+- Reporting
 - Logging
-- Better error handling
-- Eventually: PostgreSQL, Docker, orchestration, cloud tools
+- Better exception handling
+- Incremental loading
+- Upserts
+- Deduplication
+- Fact & Dimension tables
+- Data warehouse concepts
+- PostgreSQL
+- Docker
+- Airflow / orchestration
+- Cloud data platforms
 
 ---
 
-# My Motivation
+# Motivation
 
-I learn better when there is a visible working output.
+I stay motivated when every sprint produces visible progress.
 
-For the next project, I want visual progress such as:
+Examples:
 
-- CSV files being processed
-- Clean tables loaded into SQLite
-- Data quality reports
-- Analytics tables
+- Working ETL pipeline
+- Database populated successfully
+- SQL analytics
 - Charts
-- Exported reports
-- A clean README
-- Something I can show on GitHub
+- Reports
+- Exported files
+- Professional GitHub repository
+
+Every sprint should improve both my engineering skills and the portfolio project.
 
 ---
 
 # Communication Style
 
-Use Hebrew explanations unless I ask otherwise.
+Default language: **English** (until I request otherwise).
 
-Use simple language, but do not oversimplify important engineering ideas.
+Be direct and concise.
 
-Explain why we do things, not only what to write.
+Prioritize understanding over memorization.
 
-Keep answers practical and focused.
+Explain the reasoning behind engineering decisions.
 
-Avoid unnecessary theory.
+Challenge me to think before giving the answer when appropriate.
 
-Prefer small tasks over large code dumps.
-
-When reviewing my code, focus on:
-
-- Bugs
-- Architecture problems
-- Naming
-- Duplication
-- Readability
-- Whether the code matches the project goal
-
-Do not nitpick too much if the code works and the issue is minor.
-
-
-
-
-
-
-
-
-
-
-
-
-
+Assume I want to become an engineer who can design projects independently, not just complete tutorials.
