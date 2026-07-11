@@ -2,177 +2,367 @@
 
 ## Date
 
-2026-07-11
+2026-07-12
 
 ## Project
 
 Project 2 — E-commerce Orders Data Pipeline
 
+---
+
 ## Session Summary
 
-Completed Sprint 5 — Load to SQLite.
+Completed Sprint 6 — SQL Analytics and analytics architecture.
 
-The project now has a complete working ETL pipeline:
+The project now has:
 
-Raw CSV files  
-→ Extract  
-→ Transform  
-→ Validate  
-→ Initialize SQLite  
-→ Clear previous data  
-→ Load clean data into database
+```text
+Raw CSV
+→ Extract
+→ Transform
+→ Validate
+→ Load into SQLite
+→ SQL Analytics
+→ Terminal Reports
+```
+
+The main focus of this session was learning SQL analytics properly and keeping `main.py` from becoming overloaded as the project grows.
+
+---
 
 ## What We Completed
 
-### 1. SQLite Database Layer
+### 1. Analytics Layer
 
 Created:
 
-- `src/database.py`
-- `data/ecommerce.db`
+* `src/analytics.py`
 
-Added database connection logic with:
+Added SQL analytics functions:
 
-- `create_connection(file_path)`
+* `get_orders_by_status_df()`
+* `get_total_revenue_df()`
+* `get_revenue_by_payment_method_df()`
+* `get_average_order_value_df()`
+* `get_revenue_by_category_df()`
+* `get_best_selling_products_df()`
+* `get_customer_order_totals_df()`
+* `get_all_customer_spending_df()`
+* `get_high_value_customers_df(minimum_spending)`
+* `get_monthly_revenue_df()`
+* `get_orders_with_size_df()`
+* `get_order_size_summary_df()`
 
-Created all five SQLite tables:
+All analytics functions:
 
-- `customers`
-- `products`
-- `orders`
-- `order_items`
-- `payments`
+* connect to SQLite through `create_connection()`
+* execute SQL queries
+* return Pandas DataFrames
+* do not print results directly
 
-Used:
+---
 
-- `CREATE TABLE IF NOT EXISTS`
-- `PRIMARY KEY`
-- `NOT NULL`
-- SQLite types such as `INTEGER`, `TEXT`, and `REAL`
+### 2. SQL Concepts Learned
 
-### 2. Database Concepts Learned
+Practiced:
 
-Understood the difference between:
+* `SELECT`
+* `WHERE`
+* `ORDER BY`
+* `GROUP BY`
+* `COUNT`
+* `SUM`
+* `AVG`
+* column aliases
+* SQL parameters using `?`
+* `HAVING`
+* `strftime`
+* `CASE WHEN`
+* subqueries
+* `INNER JOIN`
+* `LEFT JOIN`
+* `COALESCE`
 
-- Connection — opens and manages communication with SQLite
-- Cursor — executes SQL commands
-- SQL — the language understood by the database
-- Commit — permanently saves database changes
-- Close — releases the database connection
+Important lessons:
 
-Also understood the difference between:
-
-- `database.py` — creates and manages database structure
-- `load.py` — loads clean DataFrames into the database
-
-### 3. Load Layer
-
-Created `src/load.py`.
-
-Added:
-
-- `load_customers`
-- `load_products`
-- `load_orders`
-- `load_order_items`
-- `load_payments`
-
-Each function uses Pandas:
+* `COUNT(*)` counts rows.
+* `SUM(quantity)` counts units sold.
+* `SUM(line_total)` calculates revenue.
+* Analytics queries can change granularity, such as one row per payment becoming one row per month.
+* `WHERE` filters rows before grouping.
+* `HAVING` filters groups after aggregation.
+* Conditions inside `LEFT JOIN ... ON` control which right-side rows join without removing left-side rows.
+* Conditions in `WHERE` may remove rows preserved by a `LEFT JOIN`.
+* SQL parameters should be passed through `params`, not inserted with f-strings.
+* A one-item Python tuple requires a trailing comma:
 
 ```python
-DataFrame.to_sql(...)
+params=(minimum_spending,)
+```
 
-with:
+* `CASE WHEN` conditions must be ordered from the most restrictive or highest threshold downward.
+* Subqueries allow an outer query to aggregate calculated columns created by an inner query.
 
-if_exists="append"
-index=False
-4. Rerunnable Pipeline
+---
 
-The first repeated run caused:
+### 3. Important Query Decisions
 
-UNIQUE constraint failed: customers.customer_id
+Revenue by category uses:
 
-This happened because append tried to insert the same primary keys again.
+```sql
+SUM(order_items.line_total)
+```
+
+`line_total` is not present in the raw CSV, but it is calculated in the transform layer and stored in SQLite.
+
+Best-selling products use:
+
+```sql
+SUM(order_items.quantity)
+```
+
+Customer spending follows the relationship:
+
+```text
+customers
+→ orders
+→ payments
+```
+
+Customers without paid payments are preserved with:
+
+```sql
+LEFT JOIN
+COALESCE(SUM(...), 0)
+```
+
+The paid-payment condition belongs inside the payment join when all customers must remain visible.
+
+---
+
+### 4. Database Connection Change
+
+`create_connection()` was changed so the database path is centralized:
+
+```python
+def create_connection() -> sqlite3.Connection:
+    return sqlite3.connect("data/ecommerce.db")
+```
+
+Analytics and load functions now call:
+
+```python
+with create_connection() as connection:
+```
+
+Current limitation:
+
+* the database path is hardcoded
+
+This is acceptable for now. Configuration and temporary test databases can be introduced later.
+
+---
+
+### 5. Display Layer
+
+Moved `print_dataframe()` out of `main.py`.
+
+Created:
+
+* `src/display.py`
+
+Responsibility:
+
+* format DataFrames with `tabulate`
+* handle empty DataFrames
+* print titled terminal tables
+
+This avoids importing presentation logic from `main.py`.
+
+---
+
+### 6. Reports Layer
+
+Created:
+
+* `src/reports.py`
 
 Added:
 
-clear_all_tables()
+```python
+show_analytics_summary()
+```
 
-It deletes existing rows before loading the current clean dataset.
+It currently displays:
 
-Deletion order:
+* orders by status
+* revenue by category
+* best-selling products
 
-payments
-order_items
-orders
-products
-customers
+Responsibility split:
 
-Used cursor.executescript() because multiple SQL statements were executed together.
+```text
+analytics.py
+→ retrieves and calculates data
 
-5. Main Pipeline
+display.py
+→ formats terminal output
 
-Updated src/main.py.
+reports.py
+→ decides which reports to display
 
-Current successful flow:
+main.py
+→ controls application flow
+```
 
-Extract CSV files.
-Transform each DataFrame.
-Run validation.
-If validation fails, print the report.
-If validation passes:
-initialize the database
-clear existing rows
-load all five DataFrames
-print success message
+Only analytics functions actually used by `reports.py` should be imported there.
 
-Current successful output:
+---
 
-Validation passed: no issues found.
-Data loaded successfully
-Important Engineering Lessons
-A DataFrame is temporary memory; SQLite provides persistent storage.
-Each module should have one clear responsibility.
-PRIMARY KEY constraints protect the database from duplicate IDs.
-A pipeline must define what happens when it runs more than once.
-The current load strategy is a full refresh:
-delete existing data
-reload all current data
-This is suitable for the current project, although larger real systems often use incremental loads or upserts.
-Current Status
+### 7. Main Orchestration Refactor
+
+Moved the ETL flow into:
+
+```python
+run_pipeline() -> bool
+```
+
+Behavior:
+
+* returns `True` after successful validation and loading
+* returns `False` when validation fails
+* prints the validation report on failure
+
+Current execution flow:
+
+```text
+run_pipeline()
+→ if successful
+→ show_analytics_summary()
+```
+
+Final recommended structure:
+
+```python
+def main() -> None:
+    pipeline_succeeded = run_pipeline()
+
+    if pipeline_succeeded:
+        show_analytics_summary()
+
+
+if __name__ == "__main__":
+    main()
+```
+
+If not already completed, the next session should confirm that the `main()` wrapper was added.
+
+---
+
+## Current Architecture
+
+```text
+src/
+├── main.py
+├── extract.py
+├── transform.py
+├── validate.py
+├── database.py
+├── load.py
+├── analytics.py
+├── display.py
+└── reports.py
+```
+
+Current dependency direction:
+
+```text
+main.py
+├── ETL modules
+└── reports.py
+    ├── analytics.py
+    └── display.py
+```
+
+Avoid importing from `main.py` into other modules.
+
+---
+
+## Current Status
 
 Completed:
 
-Sprint 1 — Project Setup + Raw Data Design
-Sprint 2 — Extract
-Sprint 3 — Transform
-Sprint 4 — Validation
-Sprint 5 — Load to SQLite
+* Sprint 1 — Project Setup and Raw Data Design
+* Sprint 2 — Extract
+* Sprint 3 — Transform
+* Sprint 4 — Validation
+* Sprint 5 — Load to SQLite
+* Sprint 6 — SQL Analytics
 
-The project now has a complete end-to-end ETL pipeline.
+The project now has a working ETL pipeline, populated SQLite database, analytics layer, terminal display layer, and reporting orchestration.
 
-Next Session
+---
 
-Start Sprint 6 — SQL Analytics.
+## Learning Workflow Reminder
+
+The main goal is learning, not creating many functions quickly.
+
+For every new concept:
+
+1. Explain the concept clearly.
+2. Teach the exact SQL and Python syntax.
+3. Explain how the query executes conceptually.
+4. Show a small unrelated example.
+5. Explain common mistakes.
+6. Only then give a focused project task.
+7. Review only important issues.
+
+Do not assume unfamiliar syntax is already understood.
+
+---
+
+## Next Session
+
+Start Sprint 7 — Reports and Exports.
 
 Main goal:
 
-Query the populated SQLite database and generate business insights.
+Turn analytics DataFrames into saved portfolio outputs.
 
 Expected topics:
 
-SELECT
-FROM
-WHERE
-ORDER BY
-GROUP BY
-aggregate functions
-JOIN
+* report folder structure
+* CSV exports
+* Excel exports
+* file paths
+* `DataFrame.to_csv()`
+* `DataFrame.to_excel()`
+* writing multiple reports
+* separating report generation from terminal display
+* avoiding duplicated analytics calls
+* deciding which reports belong in the final portfolio output
 
-Potential first analyses:
+Possible architecture:
 
-total revenue
-orders by status
-revenue by category
-best-selling products
-customer order totals
+```text
+SQLite
+→ analytics.py
+→ DataFrames
+→ export.py
+→ reports/*.csv
+→ reports/*.xlsx
+```
+
+Before implementation, teach the Pandas export syntax and the architectural difference between:
+
+```text
+displaying a report
+```
+
+and:
+
+```text
+persisting a report as a file
+```
+
+Do not immediately create many export functions without teaching the relevant syntax first.

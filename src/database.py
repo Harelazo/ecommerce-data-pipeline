@@ -1,12 +1,12 @@
 import sqlite3
 
-def create_connection(file_path: str):
-    connection = sqlite3.connect(file_path)
+def create_connection() -> sqlite3.Connection:
+    connection = sqlite3.connect("data/ecommerce.db")
     return connection
 
 
 def create_customers_table() -> None:
-    connection = create_connection("data/ecommerce.db")
+    connection = create_connection()
     cursor = connection.cursor()
 
     cursor.execute("""
@@ -25,7 +25,7 @@ def create_customers_table() -> None:
 
 
 def create_products_table() -> None:
-    connection = create_connection("data/ecommerce.db")
+    connection = create_connection()
     cursor = connection.cursor()
 
     cursor.execute("""
@@ -42,7 +42,7 @@ def create_products_table() -> None:
 
 
 def create_orders_table() -> None:
-    connection = create_connection("data/ecommerce.db")
+    connection = create_connection()
     cursor = connection.cursor()
 
     cursor.execute("""
@@ -59,7 +59,7 @@ def create_orders_table() -> None:
 
 
 def create_order_items_table() -> None:
-    connection = create_connection("data/ecommerce.db")
+    connection = create_connection()
     cursor = connection.cursor()
 
     cursor.execute("""
@@ -78,7 +78,7 @@ def create_order_items_table() -> None:
 
 
 def create_payments_table() -> None:
-    connection = create_connection("data/ecommerce.db")
+    connection = create_connection()
     cursor = connection.cursor()
 
     cursor.execute("""
@@ -105,7 +105,7 @@ def initialize_database() -> None:
 
 
 def clear_all_tables() -> None:
-    connection = create_connection("data/ecommerce.db")
+    connection = create_connection()
     cursor = connection.cursor()
 
     cursor.executescript("""
