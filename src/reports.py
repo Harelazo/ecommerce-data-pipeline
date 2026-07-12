@@ -16,11 +16,36 @@ from src.analytics import (
     get_orders_with_size_df,
     get_order_size_summary_df,
 )
+from src.charts import(
+    create_revenue_by_category_chart,
+    create_best_selling_products_chart,
+    create_monthly_revenue_chart,
+)
+from src.export import(
+    export_dataframe_to_csv,
+    export_reports_to_excel
+)
 
 def show_analytics_summary() -> None:
-    print_dataframe("Orders by status", get_orders_by_status_df())
-    print_dataframe("Revenue by category", get_revenue_by_category_df())
-    print_dataframe("Best-selling products", get_best_selling_products_df())
+    orders_by_status_df = get_orders_by_status_df()
+    print_dataframe("Orders by status", orders_by_status_df)
+    export_dataframe_to_csv(orders_by_status_df,"orders_by_status.csv")
+
+
+    revenue_by_category_df = get_revenue_by_category_df()
+    print_dataframe("Revenue by category", revenue_by_category_df)
+    export_dataframe_to_csv(revenue_by_category_df,"revenue_by_category.csv")
+    create_revenue_by_category_chart(revenue_by_category_df)
+
+    best_selling_products_df = get_best_selling_products_df()
+    print_dataframe("Best-selling products", best_selling_products_df)
+    export_dataframe_to_csv(best_selling_products_df,"best_selling_products.csv")
+    create_best_selling_products_chart(best_selling_products_df )
+
+    export_reports_to_excel(orders_by_status_df,revenue_by_category_df,best_selling_products_df)
+
+    monthly_revenue_df = get_monthly_revenue_df()
+    create_monthly_revenue_chart(monthly_revenue_df)
 
 
 

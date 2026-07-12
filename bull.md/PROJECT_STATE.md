@@ -1,3 +1,4 @@
+````markdown
 # PROJECT_STATE.md
 
 # Project Name
@@ -8,7 +9,7 @@ E-commerce Orders Data Pipeline / Mini Data Warehouse
 
 # Project Goal
 
-Build a practical Data Engineering portfolio project that processes raw e-commerce data into a clean, validated, persistent relational database and then produces useful analytics and reports.
+Build a practical Data Engineering portfolio project that processes raw e-commerce data into a clean, validated relational database and produces useful analytics, reports, exports, and visual outputs.
 
 Final target:
 
@@ -22,7 +23,7 @@ Raw CSV
 → Reports / Exports
 → Charts
 → Logging / Testing / Portfolio Polish
-```
+````
 
 The project should demonstrate:
 
@@ -33,6 +34,8 @@ The project should demonstrate:
 * SQL analytics
 * modular architecture
 * report generation
+* file exports
+* data visualization
 * maintainable Python code
 * professional GitHub presentation
 
@@ -40,9 +43,18 @@ The project should demonstrate:
 
 # Current Status
 
-**Sprint 6 completed.**
+**Sprint 8 completed.**
 
-The project now has a complete ETL pipeline and a working SQL analytics layer.
+The project now includes:
+
+* a complete ETL pipeline
+* SQLite persistence
+* SQL analytics
+* terminal reports
+* CSV exports
+* a multi-sheet Excel workbook
+* saved PNG charts
+* expanded sample data for clearer trends
 
 Current flow:
 
@@ -55,10 +67,13 @@ Raw CSV
 → Clear Existing Data
 → Load Data
 → Run SQL Analytics
-→ Display Selected Reports
+→ Display Reports
+→ Export CSV Reports
+→ Export Excel Workbook
+→ Generate PNG Charts
 ```
 
-The database can be rebuilt repeatedly using the current full-refresh strategy.
+The database is rebuilt using a full-refresh strategy.
 
 ---
 
@@ -77,6 +92,15 @@ ecommerce_data_pipeline/
 ├── data/
 │   └── ecommerce.db
 │
+├── reports/
+│   ├── orders_by_status.csv
+│   ├── revenue_by_category.csv
+│   ├── best_selling_products.csv
+│   ├── ecommerce_analytics.xlsx
+│   ├── revenue_by_category.png
+│   ├── best_selling_products.png
+│   └── monthly_revenue.png
+│
 ├── src/
 │   ├── __init__.py
 │   ├── main.py
@@ -87,6 +111,8 @@ ecommerce_data_pipeline/
 │   ├── load.py
 │   ├── analytics.py
 │   ├── display.py
+│   ├── export.py
+│   ├── charts.py
 │   └── reports.py
 │
 ├── requirements.txt
@@ -102,22 +128,30 @@ ecommerce_data_pipeline/
 
 ```text
 main.py
-├── ETL orchestration
-├── run_pipeline()
-└── show_analytics_summary()
+├── runs the ETL pipeline
+├── stops when validation fails
+└── starts reporting after a successful load
 
 reports.py
-├── selects which reports to show
+├── selects reports
 ├── calls analytics functions
-└── sends DataFrames to display.py
+├── sends DataFrames to display.py
+├── sends DataFrames to export.py
+└── sends DataFrames to charts.py
 
 analytics.py
-├── contains SQL queries
+├── executes read-only SQL queries
 ├── connects to SQLite
 └── returns Pandas DataFrames
 
 display.py
-└── formats and prints DataFrames
+└── prints formatted DataFrames in the terminal
+
+export.py
+└── saves DataFrames as CSV and Excel files
+
+charts.py
+└── converts DataFrames into PNG charts
 ```
 
 Dependency direction:
@@ -131,7 +165,9 @@ main.py
 ├── load.py
 └── reports.py
     ├── analytics.py
-    └── display.py
+    ├── display.py
+    ├── export.py
+    └── charts.py
 ```
 
 Important rule:
@@ -140,7 +176,44 @@ Important rule:
 Other modules should not import from main.py.
 ```
 
-`main.py` should remain the application coordinator rather than becoming a large collection of report calls and business logic.
+`main.py` remains the application coordinator.
+
+---
+
+# Main Pipeline Flow
+
+```python
+def run_pipeline() -> bool:
+    ...
+```
+
+`run_pipeline()` currently:
+
+1. reads all raw CSV files
+2. cleans and transforms the DataFrames
+3. validates the data
+4. stops if validation issues exist
+5. initializes SQLite tables
+6. clears existing table rows
+7. loads the clean data
+8. returns `True` on success
+9. returns `False` on validation failure
+
+The application entry point:
+
+```python
+def main() -> None:
+    pipeline_succeeded = run_pipeline()
+
+    if pipeline_succeeded:
+        show_analytics_summary()
+
+
+if __name__ == "__main__":
+    main()
+```
+
+Reporting only runs after successful validation and loading.
 
 ---
 
@@ -168,13 +241,15 @@ Current responsibilities:
 * convert date columns
 * calculate `line_total`
 
-Important derived field:
+Derived field:
 
 ```text
 line_total = quantity × unit_price
 ```
 
-The raw `order_items.csv` does not contain `line_total`, but the transformed DataFrame and SQLite table do.
+The raw `order_items.csv` does not contain `line_total`.
+
+It is created during transformation and loaded into SQLite.
 
 ---
 
@@ -182,7 +257,7 @@ The raw `order_items.csv` does not contain `line_total`, but the transformed Dat
 
 Checks data quality before loading.
 
-Current validation:
+Current validation includes:
 
 * missing values
 * duplicate primary IDs
@@ -192,7 +267,7 @@ Main orchestration function:
 
 * `run_basic_validations()`
 
-The validation layer reports issues but does not modify the data.
+The validation layer reports problems but does not modify the data.
 
 ---
 
@@ -204,8 +279,8 @@ Current responsibilities:
 
 * create database connections
 * create all database tables
-* clear existing table rows
 * initialize the database
+* clear existing rows before loading
 
 Current connection function:
 
@@ -216,7 +291,7 @@ def create_connection() -> sqlite3.Connection:
 
 The database path is currently centralized and hardcoded.
 
-This is acceptable for the current project stage. Configuration and temporary test databases may be introduced later.
+This is acceptable for the current stage.
 
 ---
 
@@ -277,6 +352,8 @@ All analytics functions:
 * execute SQL against SQLite
 * return Pandas DataFrames
 * do not print
+* do not export
+* do not create charts
 * do not modify the database
 
 ---
@@ -293,74 +370,281 @@ Responsibilities:
 
 * print report titles
 * handle empty DataFrames
-* format results with `tabulate`
-* keep terminal formatting out of analytics and orchestration code
+* format results using `tabulate`
+* keep terminal formatting outside analytics code
+
+---
+
+## `export.py`
+
+Responsible for file persistence.
+
+Current functions:
+
+* `export_dataframe_to_csv()`
+* `export_reports_to_excel()`
+
+Responsibilities:
+
+* ensure the `reports/` directory exists
+* construct output paths
+* save DataFrames as CSV
+* save multiple DataFrames into one Excel workbook
+* exclude the Pandas index
+* overwrite previous outputs with the latest results
+
+The export module:
+
+* does not run analytics
+* does not print DataFrames
+* does not control application flow
+
+---
+
+## `charts.py`
+
+Responsible for visual report generation.
+
+Current functions:
+
+* `ensure_charts_reports_folder_exists()`
+* `create_revenue_by_category_chart()`
+* `create_best_selling_products_chart()`
+* `create_monthly_revenue_chart()`
+
+Responsibilities:
+
+```text
+DataFrame
+→ Matplotlib Figure and Axes
+→ saved PNG file
+```
+
+The chart module:
+
+* does not execute SQL
+* does not read raw CSV files
+* does not control the application flow
+* does not modify analytics results
+
+Current charts:
+
+### Revenue by category
+
+```text
+reports/revenue_by_category.png
+```
+
+Uses:
+
+```text
+category
+→ x-axis
+
+total_revenue
+→ bar height
+```
+
+Chart type:
+
+```text
+vertical bar chart
+```
+
+Exact values are displayed above the bars.
+
+---
+
+### Best-selling products
+
+```text
+reports/best_selling_products.png
+```
+
+Uses:
+
+```text
+product_name
+→ y-axis
+
+units_sold
+→ bar width
+```
+
+Chart type:
+
+```text
+horizontal bar chart
+```
+
+`invert_yaxis()` places the best-selling product at the top.
+
+---
+
+### Monthly revenue
+
+```text
+reports/monthly_revenue.png
+```
+
+Uses:
+
+```text
+payment_month
+→ x-axis
+
+month_payment
+→ y-axis
+```
+
+Chart type:
+
+```text
+line chart
+```
+
+Circular markers show individual monthly observations.
 
 ---
 
 ## `reports.py`
 
-Responsible for selecting which analytics results are presented.
+Responsible for selecting and coordinating report outputs.
 
-Current function:
+Current orchestration pattern:
 
-* `show_analytics_summary()`
+```text
+analytics function
+→ DataFrame variable
+├── terminal display
+├── CSV export
+├── Excel export
+└── chart generation
+```
 
-Currently displays:
+Important rule:
+
+```text
+Each analytics query should run once.
+```
+
+The returned DataFrame should be reused for all required outputs.
+
+Current selected outputs include:
 
 * orders by status
 * revenue by category
 * best-selling products
-
-Only analytics functions actually used by this module should be imported.
-
-Future responsibility may include coordinating exports, but file persistence should probably be handled by a separate export module.
+* monthly revenue chart
 
 ---
 
-## `main.py`
+# Current Generated Outputs
 
-Controls application flow.
+## CSV
 
-Current high-level structure:
-
-```python
-def run_pipeline() -> bool:
-    ...
+```text
+reports/orders_by_status.csv
+reports/revenue_by_category.csv
+reports/best_selling_products.csv
 ```
 
-`run_pipeline()`:
+Each CSV:
 
-* extracts all datasets
-* transforms all datasets
-* runs validation
-* initializes the database
-* clears old data
-* loads clean data
-* returns `True` on success
-* returns `False` when validation fails
+* contains one analytics table
+* excludes the Pandas index
+* is overwritten on the next successful run
 
-Target entry-point structure:
+---
 
-```python
-def main() -> None:
-    pipeline_succeeded = run_pipeline()
+## Excel
 
-    if pipeline_succeeded:
-        show_analytics_summary()
-
-
-if __name__ == "__main__":
-    main()
+```text
+reports/ecommerce_analytics.xlsx
 ```
 
-If the `main()` wrapper was not yet added, it should be confirmed at the beginning of the next session.
+Current sheets:
+
+```text
+Orders by Status
+Revenue by Category
+Best Selling Products
+```
+
+The workbook is created using one shared `pd.ExcelWriter`.
+
+---
+
+## PNG Charts
+
+```text
+reports/revenue_by_category.png
+reports/best_selling_products.png
+reports/monthly_revenue.png
+```
+
+The figures are saved and then explicitly closed:
+
+```python
+plt.close(fig)
+```
+
+This prevents unnecessary figure objects from remaining in memory.
+
+---
+
+# Expanded Sample Data
+
+The raw datasets were expanded to approximately 20 rows each:
+
+```text
+customers.csv
+products.csv
+orders.csv
+order_items.csv
+payments.csv
+```
+
+The expanded data includes:
+
+* more customers
+* more products
+* more categories
+* orders across several months
+* different order statuses
+* several payment methods
+* paid, failed, and pending payments
+* larger differences in quantity and revenue
+
+The purpose is to make reports and charts more meaningful.
+
+The dataset preserves the main relationships:
+
+```text
+customers.customer_id
+→ orders.customer_id
+```
+
+```text
+orders.order_id
+→ order_items.order_id
+```
+
+```text
+products.product_id
+→ order_items.product_id
+```
+
+```text
+orders.order_id
+→ payments.order_id
+```
+
+Payment totals are aligned with the associated order-item totals.
 
 ---
 
 # Database Schema
-
-Current tables:
 
 ## `customers`
 
@@ -405,41 +689,9 @@ Current tables:
 
 All tables have primary keys.
 
-Current database schema defines `NOT NULL` constraints for required fields.
+Required fields use `NOT NULL`.
 
 Foreign-key relationships are currently validated in Python before loading.
-
----
-
-# Main Relationships
-
-```text
-customers.customer_id
-→ orders.customer_id
-```
-
-```text
-orders.order_id
-→ order_items.order_id
-```
-
-```text
-products.product_id
-→ order_items.product_id
-```
-
-```text
-orders.order_id
-→ payments.order_id
-```
-
-Important multi-table analytics chain:
-
-```text
-customers
-→ orders
-→ payments
-```
 
 ---
 
@@ -455,7 +707,7 @@ Sprint 6 covered:
 * `COUNT`
 * `SUM`
 * `AVG`
-* aliases with `AS`
+* aliases using `AS`
 * `INNER JOIN`
 * `LEFT JOIN`
 * conditions inside `ON`
@@ -466,13 +718,20 @@ Sprint 6 covered:
 * `CASE WHEN`
 * subqueries
 
-Important lessons:
+Important distinctions:
 
 ```text
-COUNT(*)          → counts rows
-SUM(quantity)     → counts units sold
-SUM(line_total)   → calculates revenue
-AVG(amount)       → calculates an average value
+COUNT(*)
+→ counts rows
+
+SUM(quantity)
+→ counts total units sold
+
+SUM(line_total)
+→ calculates product revenue
+
+SUM(payments.amount)
+→ calculates paid payment revenue
 ```
 
 ```text
@@ -485,145 +744,87 @@ HAVING
 → filters groups after aggregation
 ```
 
-```text
-Condition inside LEFT JOIN ... ON
-→ controls which right-side rows may join
-→ preserves unmatched left-side rows
-```
+---
 
-```text
-Condition in WHERE after a LEFT JOIN
-→ may remove unmatched left-side rows
-```
+# Export Concepts Already Practiced
 
-```text
-COALESCE(value, 0)
-→ replaces NULL with zero
-```
+Sprint 7 covered:
 
-Parameterized SQL example:
-
-```python
-pd.read_sql_query(
-    query,
-    connection,
-    params=(minimum_spending,),
-)
-```
-
-A one-item tuple requires the trailing comma.
+* `pathlib.Path`
+* directory creation
+* path joining
+* `DataFrame.to_csv()`
+* `DataFrame.to_excel()`
+* `pd.ExcelWriter`
+* multiple sheets in one workbook
+* `index=False`
+* file overwriting
+* Excel dependencies
+* DataFrame type hints
+* reusing one DataFrame for multiple outputs
+* separating display from persistence
 
 ---
 
-# Important Business and Query Decisions
+# Matplotlib Concepts Already Practiced
 
-## Revenue by category
+Sprint 8 covered:
 
-Uses:
+* `matplotlib.pyplot`
+* Figure and Axes objects
+* object-oriented Matplotlib syntax
+* `plt.subplots()`
+* `figsize`
+* `ax.bar()`
+* `ax.barh()`
+* `ax.plot()`
+* titles and axis labels
+* tick-label rotation
+* `ax.invert_yaxis()`
+* `ax.bar_label()`
+* marker points
+* `fig.tight_layout()`
+* `fig.savefig()`
+* `plt.close(fig)`
 
-```sql
-SUM(order_items.line_total)
-```
-
-Not:
-
-```sql
-SUM(order_items.unit_price)
-```
-
-because revenue must include quantity.
-
----
-
-## Best-selling products
-
-Uses:
-
-```sql
-SUM(order_items.quantity)
-```
-
-This answers:
+Main model:
 
 ```text
-How many units were sold?
+Figure
+→ complete image or canvas
+
+Axes
+→ one chart inside the Figure
 ```
 
-It does not merely count how many rows mention the product.
-
----
-
-## Customer spending
-
-Paid spending uses:
+Object responsibilities:
 
 ```text
-customers
-→ orders
-→ payments
-```
+ax
+→ plots data and controls chart content
 
-Customers without paid payments are preserved using:
+fig
+→ controls layout and saves the image
 
-```sql
-LEFT JOIN
-```
-
-and:
-
-```sql
-COALESCE(SUM(payments.amount), 0)
-```
-
-The paid-payment condition belongs inside the payment join when all customers must remain visible.
-
----
-
-## Monthly revenue
-
-Uses:
-
-```sql
-strftime('%Y-%m', payment_date)
-```
-
-This changes granularity from:
-
-```text
-one row per payment
-```
-
-to:
-
-```text
-one row per month
+plt
+→ creates and closes figures
 ```
 
 ---
 
-## Order size classification
+# Important Architecture Decisions
 
-Uses:
-
-```sql
-CASE
-    WHEN SUM(line_total) >= 1000 THEN 'large'
-    WHEN SUM(line_total) >= 300 THEN 'medium'
-    ELSE 'small'
-END
-```
-
-Conditions must be ordered from the highest threshold downward.
-
-The order-size summary uses a subquery:
-
-```text
-Inner query
-→ creates one classified row per order
-
-Outer query
-→ counts orders in each size category
-```
+* `main.py` controls the full workflow.
+* Analytics functions remain read-only.
+* Display, export, and chart logic remain in separate modules.
+* Analytics functions return DataFrames.
+* Export and chart functions receive DataFrames.
+* Chart functions do not rerun SQL queries.
+* Existing DataFrames are reused across output destinations.
+* All generated outputs are stored inside `reports/`.
+* Only meaningful portfolio charts are created.
+* The project should not create a visualization for every analytics query.
+* The current full-refresh strategy remains appropriate for this project stage.
 
 ---
 
@@ -641,108 +842,74 @@ Outer query
 
 ✅ Sprint 6 — SQL Analytics and Reporting Architecture
 
+✅ Sprint 7 — Reports and Exports
+
+✅ Sprint 8 — Charts and Visualization
+
 ---
 
 # Next Sprint
 
-## Sprint 7 — Reports and Exports
+## Sprint 9 — Logging and Error Handling
 
 Main goal:
 
-Persist analytics results as professional files that can be included in the portfolio repository.
-
-Target flow:
-
-```text
-SQLite
-→ analytics.py
-→ DataFrames
-→ export layer
-→ CSV / Excel files
-```
+Make pipeline execution easier to understand, debug, and maintain.
 
 Expected topics:
 
-* report output folder
-* file paths
-* `DataFrame.to_csv()`
-* `DataFrame.to_excel()`
-* Excel writer usage
-* multiple sheets in one workbook
-* export naming
-* index handling
-* overwriting files
-* separating terminal display from file persistence
-* avoiding duplicated analytics queries
-* selecting useful portfolio reports
+* Python’s `logging` module
+* logger objects
+* log messages
+* log levels
+* `DEBUG`
+* `INFO`
+* `WARNING`
+* `ERROR`
+* `CRITICAL`
+* logging pipeline start and finish
+* logging validation failures
+* logging row counts
+* logging generated outputs
+* exception handling
+* catching specific exceptions
+* avoiding overly broad `except Exception`
+* preserving useful error information
+* cleanup and resource safety
 
-Possible new module:
-
-```text
-src/export.py
-```
-
-Possible output structure:
-
-```text
-reports/
-├── orders_by_status.csv
-├── revenue_by_category.csv
-├── best_selling_products.csv
-└── ecommerce_analytics.xlsx
-```
-
-Architecture decision to preserve:
+Possible flow:
 
 ```text
-analytics.py
-→ produces DataFrames
+Pipeline starts
+→ INFO log
 
-display.py
-→ prints DataFrames
+Extraction / transformation / validation
+→ progress and row-count logs
 
-export.py
-→ saves DataFrames
+Validation fails
+→ WARNING or ERROR log
 
-reports.py
-→ coordinates which reports are displayed or exported
+Database or file operation fails
+→ exception is logged
 
-main.py
-→ controls the workflow
+Pipeline succeeds
+→ completion log
 ```
+
+Before implementation:
+
+1. explain why logging exists
+2. teach the difference between `print()` and logging
+3. explain each log level
+4. teach the exact syntax
+5. show a small unrelated example
+6. explain execution flow
+7. explain common mistakes
+8. only then assign the first project task
 
 ---
 
-# Future Planned Sprints
-
-## Sprint 8 — Charts
-
-Possible outputs:
-
-* revenue by category
-* best-selling products
-* orders by status
-* monthly revenue
-* customer spending
-
-Charts should be generated from analytics DataFrames, not directly from raw CSV files.
-
----
-
-## Sprint 9 — Logging and Error Handling
-
-Planned topics:
-
-* Python `logging`
-* pipeline start and finish logs
-* row counts
-* validation failure logs
-* database exceptions
-* export errors
-* connection cleanup
-* replacing basic success messages where appropriate
-
----
+# Final Planned Sprint
 
 ## Sprint 10 — Testing and Portfolio Polish
 
@@ -753,56 +920,59 @@ Planned tests:
 * database loading
 * analytics results
 * export output
+* chart output
 
-Portfolio polish:
+Portfolio work:
 
-* README architecture section
-* setup and run instructions
-* sample output
-* screenshots
-* project explanation
-* final repository cleanup
+* improve README
+* document architecture
+* add setup instructions
+* add run commands
+* add sample outputs
+* include chart screenshots
+* explain important engineering decisions
+* clean repository files
+* final GitHub review
 
 ---
 
 # Later Advanced Topics
 
-After the current project is complete:
+After this project:
 
 * incremental loading
 * upserts
 * deduplication
 * database transactions
-* stronger foreign-key constraints
+* foreign-key enforcement
 * fact and dimension tables
-* star schema
+* star schemas
 * PostgreSQL
 * Docker
-* orchestration tools
+* workflow orchestration
 * Airflow
 * cloud data platforms
 
-These topics should not be added prematurely if they slow down learning progress or create unnecessary complexity.
+These should not be added prematurely.
 
 ---
 
 # Learning Workflow
 
-The central goal is learning, not producing many functions.
+The main goal is learning, not producing many functions.
 
 For each new concept:
 
-1. Explain what the concept means.
+1. Explain what it means.
 2. Explain why it exists.
-3. Teach the exact SQL or Python syntax.
-4. Explain each important clause or argument.
+3. Teach the exact syntax.
+4. Explain the execution flow.
 5. Show a small unrelated example.
-6. Explain the logical execution order.
-7. Cover common mistakes.
-8. Only then assign a focused project implementation.
+6. Explain common mistakes.
+7. Assign one focused project task.
+8. Let the user write the code.
 9. Review only important issues.
-10. Continue at a good pace.
+10. Continue at an efficient pace.
 
-Do not assume unfamiliar syntax is already known.
-
-Do not provide project code that nearly solves the assigned task unless explicitly requested.
+```
+```

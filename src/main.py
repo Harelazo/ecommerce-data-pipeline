@@ -1,4 +1,4 @@
-#                 python -m src.main
+#                   python -m src.main
 #     source venv/bin/activate
 
 

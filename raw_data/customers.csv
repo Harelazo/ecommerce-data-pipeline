@@ -1,6 +1,21 @@
 customer_id,first_name,last_name,email,city,signup_date
-1,David,Cohen,david@example.com,Tel Aviv,2026-01-10
-2,Sarah,Levi,sarah@example.com,Jerusalem,2026-01-15
-3,Noam,Mizrahi,noam@example.com,Haifa,2026-01-20
-4,Yael,Avraham,yael@example.com,Beer Sheva,2026-01-25
-5,Eitan,Peretz,eitan@example.com,Ramat Gan,2026-01-28
+1,David,Cohen,david.cohen@example.com,Tel Aviv,2025-12-10
+2,Sarah,Levi,sarah.levi@example.com,Jerusalem,2025-12-18
+3,Noam,Mizrahi,noam.mizrahi@example.com,Haifa,2025-12-22
+4,Yael,Avraham,yael.avraham@example.com,Beer Sheva,2026-01-05
+5,Eitan,Peretz,eitan.peretz@example.com,Ramat Gan,2026-01-12
+6,Maya,Biton,maya.biton@example.com,Netanya,2026-01-18
+7,Ariel,Shahar,ariel.shahar@example.com,Ashdod,2026-01-26
+8,Tamar,Azulai,tamar.azulai@example.com,Herzliya,2026-02-02
+9,Daniel,Malka,daniel.malka@example.com,Holon,2026-02-10
+10,Shira,Amar,shira.amar@example.com,Petah Tikva,2026-02-15
+11,Itay,Dahan,itay.dahan@example.com,Rishon LeZion,2026-02-22
+12,Noya,Bar,noya.bar@example.com,Kfar Saba,2026-03-01
+13,Omer,Nachum,omer.nachum@example.com,Rehovot,2026-03-08
+14,Lior,Sabag,lior.sabag@example.com,Modiin,2026-03-16
+15,Roni,Atias,roni.atias@example.com,Eilat,2026-03-25
+16,Gal,Shalom,gal.shalom@example.com,Raannana,2026-04-03
+17,Adi,Ohana,adi.ohana@example.com,Ashkelon,2026-04-12
+18,Yuval,Edri,yuval.edri@example.com,Hadera,2026-04-20
+19,Shani,Ben David,shani.bendavid@example.com,Bat Yam,2026-05-02
+20,Tom,Katz,tom.katz@example.com,Givatayim,2026-05-15

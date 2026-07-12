@@ -1,6 +1,21 @@
 product_id,product_name,category,price
 1,Laptop,Electronics,4200
-2,Mouse,Electronics,120
+2,Wireless Mouse,Electronics,120
 3,T-Shirt,Clothing,80
 4,Coffee Mug,Home,45
 5,Backpack,Accessories,250
+6,Mechanical Keyboard,Electronics,350
+7,Jeans,Clothing,220
+8,Desk Lamp,Home,180
+9,Running Shoes,Sports,420
+10,Water Bottle,Sports,90
+11,Headphones,Electronics,600
+12,Hoodie,Clothing,190
+13,Office Chair,Home,850
+14,Smartwatch,Electronics,950
+15,Yoga Mat,Sports,160
+16,Sunglasses,Accessories,300
+17,Notebook,Office,35
+18,Pen Set,Office,55
+19,Travel Bag,Accessories,480
+20,Monitor,Electronics,1400
