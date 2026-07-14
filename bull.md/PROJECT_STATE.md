@@ -1,4 +1,3 @@
-````markdown
 # PROJECT_STATE.md
 
 # Project Name
@@ -9,7 +8,7 @@ E-commerce Orders Data Pipeline / Mini Data Warehouse
 
 # Project Goal
 
-Build a practical Data Engineering portfolio project that processes raw e-commerce data into a clean, validated relational database and produces useful analytics, reports, exports, and visual outputs.
+Build a practical Data Engineering portfolio project that processes raw e-commerce data into a clean, validated relational database and produces useful analytics, reports, exports, charts, and operational logs.
 
 Final target:
 
@@ -22,20 +21,23 @@ Raw CSV
 → SQL Analytics
 → Reports / Exports
 → Charts
-→ Logging / Testing / Portfolio Polish
-````
+→ Logging / Error Handling
+→ Testing / Portfolio Polish
+```
 
 The project should demonstrate:
 
 * ETL pipeline design
 * data cleaning
-* validation
+* data validation
 * relational database loading
 * SQL analytics
 * modular architecture
 * report generation
-* file exports
+* CSV and Excel exports
 * data visualization
+* logging
+* focused error handling
 * maintainable Python code
 * professional GitHub presentation
 
@@ -43,7 +45,7 @@ The project should demonstrate:
 
 # Current Status
 
-**Sprint 8 completed.**
+**Sprint 9 completed.**
 
 The project now includes:
 
@@ -54,7 +56,10 @@ The project now includes:
 * CSV exports
 * a multi-sheet Excel workbook
 * saved PNG charts
-* expanded sample data for clearer trends
+* expanded sample data
+* structured logging
+* focused exception handling
+* graceful pipeline and reporting failure paths
 
 Current flow:
 
@@ -71,6 +76,7 @@ Raw CSV
 → Export CSV Reports
 → Export Excel Workbook
 → Generate PNG Charts
+→ Log Execution and Failures
 ```
 
 The database is rebuilt using a full-refresh strategy.
@@ -128,13 +134,16 @@ ecommerce_data_pipeline/
 
 ```text
 main.py
-├── runs the ETL pipeline
-├── stops when validation fails
-└── starts reporting after a successful load
+├── configures logging
+├── coordinates the ETL pipeline
+├── stops when extraction, validation, or loading fails
+├── starts reporting after a successful load
+└── handles high-level reporting failures
 
 reports.py
 ├── selects reports
 ├── calls analytics functions
+├── logs report preparation
 ├── sends DataFrames to display.py
 ├── sends DataFrames to export.py
 └── sends DataFrames to charts.py
@@ -148,10 +157,14 @@ display.py
 └── prints formatted DataFrames in the terminal
 
 export.py
-└── saves DataFrames as CSV and Excel files
+├── saves DataFrames as CSV and Excel files
+├── logs output success and failure
+└── re-raises file-system exceptions
 
 charts.py
-└── converts DataFrames into PNG charts
+├── converts DataFrames into PNG charts
+├── logs output success and failure
+└── guarantees Figure cleanup using finally
 ```
 
 Dependency direction:
@@ -189,15 +202,19 @@ def run_pipeline() -> bool:
 
 `run_pipeline()` currently:
 
-1. reads all raw CSV files
-2. cleans and transforms the DataFrames
-3. validates the data
-4. stops if validation issues exist
-5. initializes SQLite tables
-6. clears existing table rows
-7. loads the clean data
-8. returns `True` on success
-9. returns `False` on validation failure
+1. logs pipeline start
+2. reads all raw CSV files
+3. cleans and transforms the DataFrames
+4. logs prepared row counts
+5. stops if a required CSV file is missing
+6. runs validation
+7. stops if validation issues exist
+8. initializes SQLite tables
+9. clears existing rows
+10. loads all clean DataFrames
+11. stops if the SQLite stage fails
+12. returns `True` on success
+13. returns `False` on handled failure
 
 The application entry point:
 
@@ -206,14 +223,99 @@ def main() -> None:
     pipeline_succeeded = run_pipeline()
 
     if pipeline_succeeded:
-        show_analytics_summary()
-
-
-if __name__ == "__main__":
-    main()
+        try:
+            show_analytics_summary()
+        except OSError:
+            ...
+        except pd.errors.DatabaseError:
+            ...
+        else:
+            ...
 ```
 
-Reporting only runs after successful validation and loading.
+Reporting only runs after successful extraction, validation, and loading.
+
+---
+
+# Logging Architecture
+
+Logging is configured once in `main.py`.
+
+Current configuration includes:
+
+```text
+timestamp
+log level
+logger name
+message
+```
+
+Each module creates its own named logger:
+
+```python
+logger = logging.getLogger(__name__)
+```
+
+Typical logger names:
+
+```text
+__main__
+src.extract
+src.export
+src.charts
+src.reports
+```
+
+Current log levels:
+
+```text
+INFO
+→ normal execution and successful milestones
+
+WARNING
+→ validation issues
+
+ERROR
+→ failed extraction, database, export, chart, or analytics operations
+```
+
+User-facing report output still uses:
+
+```python
+print_dataframe(...)
+```
+
+Logging is used for application execution and diagnostics, not as a replacement for report presentation.
+
+---
+
+# Error-Handling Architecture
+
+Error handling uses focused boundaries instead of one broad `try/except`.
+
+Current handled exception groups:
+
+```text
+FileNotFoundError
+→ missing required raw CSV file
+
+sqlite3.Error
+→ database initialization, clearing, or loading failure
+
+OSError
+→ directory creation, CSV export, Excel export, or chart saving failure
+
+pd.errors.DatabaseError
+→ failed SQL analytics query through Pandas
+```
+
+Broad handling such as:
+
+```python
+except Exception:
+```
+
+is intentionally avoided.
 
 ---
 
@@ -226,6 +328,25 @@ Reads raw CSV files into Pandas DataFrames.
 Current function:
 
 * `csv_to_df()`
+
+Current behavior:
+
+```text
+pd.read_csv()
+→ success log
+→ return DataFrame
+```
+
+If a required file is missing:
+
+```text
+FileNotFoundError
+→ log exact path
+→ re-raise original exception
+→ main.py stops the pipeline
+```
+
+The function does not return `None` or an empty replacement DataFrame.
 
 ---
 
@@ -268,6 +389,15 @@ Main orchestration function:
 * `run_basic_validations()`
 
 The validation layer reports problems but does not modify the data.
+
+Validation failure behavior:
+
+```text
+validation issues found
+→ WARNING log with issue count
+→ formatted validation report
+→ pipeline returns False
+```
 
 ---
 
@@ -325,6 +455,20 @@ Delete existing rows
 
 This is a full refresh.
 
+The database stage is currently wrapped in a focused `sqlite3.Error` handler in `main.py`.
+
+Current limitation:
+
+```text
+clear succeeds
+→ some tables load
+→ later load fails
+```
+
+The database may be left partially loaded because the complete refresh is not yet one transaction.
+
+Atomic refresh and rollback are deferred to later advanced work.
+
 ---
 
 ## `analytics.py`
@@ -356,6 +500,12 @@ All analytics functions:
 * do not create charts
 * do not modify the database
 
+Failures raised through `pd.read_sql_query()` are handled at the reporting boundary using:
+
+```python
+pd.errors.DatabaseError
+```
+
 ---
 
 ## `display.py`
@@ -373,11 +523,13 @@ Responsibilities:
 * format results using `tabulate`
 * keep terminal formatting outside analytics code
 
+This remains user-facing output and is not replaced by logging.
+
 ---
 
 ## `export.py`
 
-Responsible for file persistence.
+Responsible for CSV and Excel persistence.
 
 Current functions:
 
@@ -386,12 +538,29 @@ Current functions:
 
 Responsibilities:
 
-* ensure the `reports/` directory exists
 * construct output paths
+* create the `reports/` directory
 * save DataFrames as CSV
 * save multiple DataFrames into one Excel workbook
 * exclude the Pandas index
 * overwrite previous outputs with the latest results
+* log successful and failed output operations
+
+Protected export flow:
+
+```text
+construct output path
+→ create reports directory
+→ write output file
+```
+
+On `OSError`:
+
+```text
+log exact output path and error
+→ re-raise original exception
+→ main.py stops report generation
+```
 
 The export module:
 
@@ -420,90 +589,35 @@ DataFrame
 → saved PNG file
 ```
 
+Protected chart output flow:
+
+```text
+create reports directory
+→ save PNG
+```
+
+On `OSError`:
+
+```text
+log exact output path and error
+→ re-raise original exception
+```
+
+Each chart uses:
+
+```python
+finally:
+    plt.close(fig)
+```
+
+This guarantees that the Figure closes whether saving succeeds or fails.
+
 The chart module:
 
 * does not execute SQL
 * does not read raw CSV files
-* does not control the application flow
+* does not control application flow
 * does not modify analytics results
-
-Current charts:
-
-### Revenue by category
-
-```text
-reports/revenue_by_category.png
-```
-
-Uses:
-
-```text
-category
-→ x-axis
-
-total_revenue
-→ bar height
-```
-
-Chart type:
-
-```text
-vertical bar chart
-```
-
-Exact values are displayed above the bars.
-
----
-
-### Best-selling products
-
-```text
-reports/best_selling_products.png
-```
-
-Uses:
-
-```text
-product_name
-→ y-axis
-
-units_sold
-→ bar width
-```
-
-Chart type:
-
-```text
-horizontal bar chart
-```
-
-`invert_yaxis()` places the best-selling product at the top.
-
----
-
-### Monthly revenue
-
-```text
-reports/monthly_revenue.png
-```
-
-Uses:
-
-```text
-payment_month
-→ x-axis
-
-month_payment
-→ y-axis
-```
-
-Chart type:
-
-```text
-line chart
-```
-
-Circular markers show individual monthly observations.
 
 ---
 
@@ -516,6 +630,7 @@ Current orchestration pattern:
 ```text
 analytics function
 → DataFrame variable
+├── log row count
 ├── terminal display
 ├── CSV export
 ├── Excel export
@@ -528,7 +643,13 @@ Important rule:
 Each analytics query should run once.
 ```
 
-The returned DataFrame should be reused for all required outputs.
+The returned DataFrame is reused for all required outputs.
+
+Current reporting logs include:
+
+* analytics summary start
+* prepared row count for each report
+* analytics summary completion
 
 Current selected outputs include:
 
@@ -536,6 +657,8 @@ Current selected outputs include:
 * revenue by category
 * best-selling products
 * monthly revenue chart
+
+Unused analytics imports should remain removed from this module.
 
 ---
 
@@ -583,19 +706,18 @@ reports/best_selling_products.png
 reports/monthly_revenue.png
 ```
 
-The figures are saved and then explicitly closed:
+Each chart:
 
-```python
-plt.close(fig)
-```
-
-This prevents unnecessary figure objects from remaining in memory.
+* uses an analytics DataFrame
+* saves to `reports/`
+* logs successful creation
+* closes its Figure in `finally`
 
 ---
 
 # Expanded Sample Data
 
-The raw datasets were expanded to approximately 20 rows each:
+The raw datasets contain approximately 20 rows each:
 
 ```text
 customers.csv
@@ -764,6 +886,13 @@ Sprint 7 covered:
 * reusing one DataFrame for multiple outputs
 * separating display from persistence
 
+Sprint 9 added:
+
+* file-system exception handling
+* complete output paths in logs
+* re-raising original exceptions
+* coordinator-level report failure handling
+
 ---
 
 # Matplotlib Concepts Already Practiced
@@ -787,44 +916,69 @@ Sprint 8 covered:
 * `fig.savefig()`
 * `plt.close(fig)`
 
-Main model:
+Sprint 9 added:
 
-```text
-Figure
-→ complete image or canvas
+* chart save exception handling
+* `finally`
+* guaranteed Figure cleanup
+* chart output logging
 
-Axes
-→ one chart inside the Figure
-```
+---
 
-Object responsibilities:
+# Logging and Error-Handling Concepts Already Practiced
 
-```text
-ax
-→ plots data and controls chart content
+Sprint 9 covered:
 
-fig
-→ controls layout and saves the image
-
-plt
-→ creates and closes figures
-```
+* why logging exists
+* difference between `print()` and logging
+* `DEBUG`
+* `INFO`
+* `WARNING`
+* `ERROR`
+* `CRITICAL`
+* `logging.basicConfig()`
+* logging format placeholders
+* `logging.getLogger(__name__)`
+* `%s` and `%d` logging arguments
+* exception propagation
+* focused `try/except` boundaries
+* `else`
+* `finally`
+* `logger.error()`
+* `logger.exception()`
+* re-raising with `raise`
+* catching specific exception classes
+* avoiding `except Exception`
+* avoiding duplicate tracebacks
+* preserving return contracts
+* logging useful metadata instead of complete DataFrames
+* separating detailed lower-level errors from high-level coordinator logs
 
 ---
 
 # Important Architecture Decisions
 
 * `main.py` controls the full workflow.
+* Logging is configured once in `main.py`.
+* Modules create named loggers using `__name__`.
 * Analytics functions remain read-only.
-* Display, export, and chart logic remain in separate modules.
+* Display, export, and chart logic remain separate.
 * Analytics functions return DataFrames.
 * Export and chart functions receive DataFrames.
 * Chart functions do not rerun SQL queries.
-* Existing DataFrames are reused across output destinations.
-* All generated outputs are stored inside `reports/`.
+* Existing DataFrames are reused across outputs.
+* User-facing reports still use `print_dataframe()`.
+* Required source-file failures stop the pipeline.
+* Validation failures stop database loading.
+* Database failures stop reporting.
+* Output failures are logged close to the file operation.
+* High-level report failures are handled in `main.py`.
+* Matplotlib Figures always close in `finally`.
+* Broad exception handling is avoided.
+* All generated outputs remain inside `reports/`.
 * Only meaningful portfolio charts are created.
-* The project should not create a visualization for every analytics query.
-* The current full-refresh strategy remains appropriate for this project stage.
+* The current full-refresh strategy remains appropriate for this stage.
+* Atomic database transactions are postponed to later advanced work.
 
 ---
 
@@ -846,93 +1000,62 @@ plt
 
 ✅ Sprint 8 — Charts and Visualization
 
+✅ Sprint 9 — Logging and Error Handling
+
 ---
 
 # Next Sprint
 
-## Sprint 9 — Logging and Error Handling
+## Sprint 10 — Testing and Portfolio Polish
 
 Main goal:
 
-Make pipeline execution easier to understand, debug, and maintain.
+Protect important project behavior with focused tests and prepare the repository as a professional portfolio project.
 
-Expected topics:
+Expected testing topics:
 
-* Python’s `logging` module
-* logger objects
-* log messages
-* log levels
-* `DEBUG`
-* `INFO`
-* `WARNING`
-* `ERROR`
-* `CRITICAL`
-* logging pipeline start and finish
-* logging validation failures
-* logging row counts
-* logging generated outputs
-* exception handling
-* catching specific exceptions
-* avoiding overly broad `except Exception`
-* preserving useful error information
-* cleanup and resource safety
+* Pytest test discovery
+* Arrange / Act / Assert
+* testing transformation behavior
+* testing validation rules
+* testing database loading
+* testing SQL analytics
+* testing CSV and Excel outputs
+* testing PNG chart creation
+* temporary directories
+* isolated databases
+* avoiding tests that depend on the real project database
+* testing behavior rather than implementation details
 
-Possible flow:
+Expected portfolio work:
 
-```text
-Pipeline starts
-→ INFO log
-
-Extraction / transformation / validation
-→ progress and row-count logs
-
-Validation fails
-→ WARNING or ERROR log
-
-Database or file operation fails
-→ exception is logged
-
-Pipeline succeeds
-→ completion log
-```
-
-Before implementation:
-
-1. explain why logging exists
-2. teach the difference between `print()` and logging
-3. explain each log level
-4. teach the exact syntax
-5. show a small unrelated example
-6. explain execution flow
-7. explain common mistakes
-8. only then assign the first project task
-
----
-
-# Final Planned Sprint
-
-## Sprint 10 — Testing and Portfolio Polish
-
-Planned tests:
-
-* transformation behavior
-* validation rules
-* database loading
-* analytics results
-* export output
-* chart output
-
-Portfolio work:
-
-* improve README
-* document architecture
-* add setup instructions
-* add run commands
-* add sample outputs
-* include chart screenshots
+* improve `README.md`
+* explain the project goal and architecture
+* document installation steps
+* document virtual-environment setup
+* document the run command
+* document generated outputs
+* include sample charts or screenshots
 * explain important engineering decisions
-* clean repository files
-* final GitHub review
+* clean unused imports
+* review `requirements.txt`
+* review `.gitignore`
+* confirm demo data is included
+* confirm generated files are handled intentionally
+* run a final repository review
+* push the completed project to GitHub
+
+Before each testing concept:
+
+1. explain what behavior is being protected
+2. explain why the test provides value
+3. teach the exact Pytest syntax
+4. explain test execution flow
+5. show a small unrelated example
+6. explain common mistakes
+7. assign one focused project test
+8. let the user implement it
+9. review only important issues
 
 ---
 
@@ -943,7 +1066,8 @@ After this project:
 * incremental loading
 * upserts
 * deduplication
-* database transactions
+* atomic database transactions
+* rollback
 * foreign-key enforcement
 * fact and dimension tables
 * star schemas
@@ -973,6 +1097,3 @@ For each new concept:
 8. Let the user write the code.
 9. Review only important issues.
 10. Continue at an efficient pace.
-
-```
-```

@@ -1,9 +1,8 @@
-````markdown
 # DAILY_REPORT.md
 
 ## Date
 
-2026-07-12
+2026-07-14
 
 ## Project
 
@@ -13,9 +12,9 @@ Project 2 — E-commerce Orders Data Pipeline
 
 ## Session Summary
 
-Completed Sprint 8 — Charts and Visualization.
+Completed Sprint 9 — Logging and Error Handling.
 
-The pipeline now creates visual reports from existing analytics DataFrames.
+The pipeline now records important execution stages, row counts, successes, validation failures, database failures, export failures, chart failures, and analytics-query failures.
 
 Current flow:
 
@@ -29,250 +28,209 @@ Raw CSV
 → Terminal Reports
 → CSV / Excel Exports
 → PNG Charts
-````
+→ Structured Logging and Error Handling
+```
 
 ---
 
 ## What We Completed
 
-### 1. Chart Layer
+### Logging Configuration
 
-Created:
+Configured Python logging once in `main.py`.
 
-```text
-src/charts.py
-```
-
-Responsibilities:
+Current format includes:
 
 ```text
-DataFrame
-→ Matplotlib chart
-→ saved PNG file
+timestamp
+→ log level
+→ module name
+→ message
 ```
 
-The chart layer does not:
-
-* execute SQL queries
-* read raw CSV files
-* print reports
-* control the pipeline
-
----
-
-### 2. Revenue by Category Chart
-
-Created a vertical bar chart:
-
-```text
-reports/revenue_by_category.png
-```
-
-Uses:
-
-```text
-category
-→ x-axis
-
-total_revenue
-→ bar height
-```
-
-Added exact revenue labels above the bars using:
+Modules create their own logger using:
 
 ```python
-bars = ax.bar(...)
-ax.bar_label(bars, fmt="$%.0f", padding=3)
+logger = logging.getLogger(__name__)
+```
+
+Logging is configured centrally and is not repeated in every module.
+
+---
+
+### Pipeline Logs
+
+Added logs for:
+
+* pipeline start and successful completion
+* prepared row counts for all five datasets
+* validation start, success, and failure
+* database initialization
+* clearing existing database rows
+* database loading
+* report generation start and completion
+
+The pipeline now distinguishes between:
+
+```text
+INFO
+→ normal execution
+
+WARNING
+→ validation issues
+
+ERROR
+→ failed operations
 ```
 
 ---
 
-### 3. Best-Selling Products Chart
+### Extraction Error Handling
 
-Created a horizontal bar chart:
+Updated `csv_to_df()` to handle missing CSV files.
 
-```text
-reports/best_selling_products.png
-```
-
-Uses:
+Current behavior:
 
 ```text
-product_name
-→ y-axis
-
-units_sold
-→ bar width
+pd.read_csv()
+→ FileNotFoundError
+→ extract.py logs the missing path
+→ original exception is re-raised
+→ main.py catches it
+→ pipeline returns False
 ```
 
-Used:
+The pipeline does not continue to validation or loading when required source data is missing.
+
+---
+
+### Database Error Handling
+
+Wrapped the database stage in a focused `try/except`.
+
+The protected stage includes:
+
+```text
+initialize tables
+→ clear existing rows
+→ load all five DataFrames
+```
+
+SQLite failures are caught using:
 
 ```python
-ax.invert_yaxis()
+sqlite3.Error
 ```
 
-so the best-selling product appears at the top.
+If the database stage fails:
 
-Added exact unit values to the bars.
+* the error is logged
+* `run_pipeline()` returns `False`
+* reporting does not run
+
+The current full-refresh process is not yet one atomic transaction, so partial loading is still possible if a later table load fails.
 
 ---
 
-### 4. Monthly Revenue Chart
+### Export Error Handling
 
-Created a line chart:
+Updated CSV and Excel export functions.
 
-```text
-reports/monthly_revenue.png
-```
-
-Uses:
+The protected operation now includes:
 
 ```text
-payment_month
-→ x-axis
-
-month_payment
-→ y-axis
+create reports directory
+→ construct output path
+→ write output file
 ```
 
-Added circular markers to make each monthly observation visible.
+The functions:
+
+* catch `OSError`
+* log the exact output path
+* preserve the original exception using `raise`
+* log successful creation
 
 ---
 
-## Matplotlib Concepts Learned
+### Chart Error Handling
 
-### Figure and Axes
-
-```python
-fig, ax = plt.subplots()
-```
+Updated all three chart functions:
 
 ```text
-Figure
-→ complete image and canvas
-
-Axes
-→ the individual chart
+create_revenue_by_category_chart()
+create_best_selling_products_chart()
+create_monthly_revenue_chart()
 ```
 
-Object responsibilities:
+Each function now:
 
-```text
-ax
-→ plots data and controls chart labels
+* creates the output directory inside the error boundary
+* catches `OSError`
+* logs the exact output path
+* re-raises the original error
+* closes the Matplotlib Figure inside `finally`
 
-fig
-→ controls layout and saves the image
-
-plt
-→ creates and closes figures
-```
-
----
-
-### Chart Types
-
-```text
-ax.bar()
-→ vertical category comparison
-
-ax.barh()
-→ horizontal comparison for long labels
-
-ax.plot()
-→ trends and changes over time
-```
-
----
-
-### Chart Lifecycle
-
-```text
-Create Figure and Axes
-→ plot DataFrame columns
-→ add titles and labels
-→ adjust layout
-→ ensure reports folder exists
-→ save the Figure
-→ close the Figure
-```
-
-Important cleanup:
+This guarantees:
 
 ```python
 plt.close(fig)
 ```
 
-This releases the specific figure from memory after saving.
+runs whether chart saving succeeds or fails.
 
 ---
 
-## Report Coordination
+### Reporting Error Boundary
 
-Updated `reports.py` to reuse existing DataFrames.
-
-Current pattern:
+Updated `main()` to handle failures from:
 
 ```text
-analytics function
-→ DataFrame variable
-├── terminal display
-├── CSV / Excel export
-└── chart generation
+CSV / Excel / chart output
+→ OSError
+
+Pandas SQL analytics
+→ pd.errors.DatabaseError
 ```
 
-Each SQL analytics query should still run only once.
+Report generation now ends cleanly instead of terminating with an uncontrolled error.
 
-`charts.py` receives DataFrames instead of calling analytics functions directly.
+Detailed file errors are logged inside `export.py` or `charts.py`, while `main.py` logs the high-level reporting-stage failure.
 
 ---
 
-## Sample Data Expansion
+### Report Visibility
 
-Expanded the five raw CSV datasets to approximately 20 rows each:
+Updated `reports.py` with logs for:
 
-```text
-customers.csv
-products.csv
-orders.csv
-order_items.csv
-payments.csv
-```
+* analytics summary start
+* row count of each prepared report DataFrame
+* analytics summary completion
 
-The larger dataset provides clearer differences and trends in:
+Existing DataFrames are still reused across terminal display, exports, and charts.
 
-* monthly revenue
-* revenue by category
-* best-selling products
-* order statuses
-* payment methods
-* customer spending
-* order-size classifications
-
-Foreign-key relationships and payment/order totals were kept consistent.
-
-Because the pipeline uses a full refresh:
-
-```text
-clear existing SQLite rows
-→ load expanded raw data
-→ regenerate reports and charts
-```
+SQL analytics queries are not rerun unnecessarily.
 
 ---
 
-## Current Generated Outputs
+## Logging and Error-Handling Concepts Learned
 
-```text
-reports/
-├── orders_by_status.csv
-├── revenue_by_category.csv
-├── best_selling_products.csv
-├── ecommerce_analytics.xlsx
-├── revenue_by_category.png
-├── best_selling_products.png
-└── monthly_revenue.png
-```
+* purpose of production logging
+* difference between `print()` and logging
+* `DEBUG`, `INFO`, `WARNING`, `ERROR`, and `CRITICAL`
+* central logging configuration
+* named module loggers
+* placeholder-style logging with `%s` and `%d`
+* exception propagation
+* focused `try/except` boundaries
+* catching specific exception types
+* `else` after successful `try`
+* `finally` for guaranteed cleanup
+* `logger.error()` versus `logger.exception()`
+* re-raising the original exception using `raise`
+* avoiding broad `except Exception`
+* avoiding duplicate traceback logging
+* preserving function return contracts
 
 ---
 
@@ -288,39 +246,52 @@ Completed:
 * Sprint 6 — SQL Analytics
 * Sprint 7 — Reports and Exports
 * Sprint 8 — Charts and Visualization
+* Sprint 9 — Logging and Error Handling
 
-The project now has a complete ETL pipeline, SQLite persistence, SQL analytics, terminal reports, CSV and Excel exports, and saved visual reports.
+The project now has a complete ETL and reporting workflow with structured operational visibility and focused failure handling.
 
 ---
 
 ## Important Decisions
 
-* Charts are created from analytics DataFrames.
-* Chart functions do not run SQL.
-* Existing DataFrames are reused across display, exports, and charts.
-* Not every analytics function needs a chart.
-* Only charts that provide learning or portfolio value should be added.
-* All generated outputs remain inside the `reports/` directory.
+* Logging is configured only in `main.py`.
+* Each module creates its own named logger.
+* User-facing DataFrame reports still use `print_dataframe()`.
+* Required missing files stop the pipeline.
+* Database failures stop reporting.
+* Export functions log detailed file paths and re-raise.
+* `main.py` handles high-level reporting failure.
+* Matplotlib Figures always close in `finally`.
+* Broad exception handling is avoided.
+* Database transactions and rollback remain future advanced topics.
 
 ---
 
 ## Next Session
 
-Start Sprint 9 — Logging and Error Handling.
+Start Sprint 10 — Testing and Portfolio Polish.
 
 Expected topics:
 
-* why production pipelines use logs
-* Python’s `logging` module
-* log levels
-* replacing important `print()` messages
-* pipeline start and completion logs
-* validation failure logs
-* row-count logging
-* exception handling around database and file operations
-* avoiding overly broad `try/except` blocks
+* decide which behaviors provide the most testing value
+* test transformation functions
+* test validation rules
+* test database loading and analytics
+* test exported files and chart outputs
+* use temporary paths and isolated test databases where appropriate
+* improve README and setup instructions
+* document architecture and engineering decisions
+* clean imports and repository files
+* verify generated portfolio outputs
+* perform final GitHub review
 
-Before implementation, teach the logging model, log levels, exact syntax, execution flow, and common mistakes using a small unrelated example.
+Before each testing concept, explain:
 
-```
-```
+* what behavior is being protected
+* why the test provides value
+* exact Pytest syntax
+* test isolation
+* Arrange / Act / Assert flow
+* common mistakes
+
+Use a small unrelated example before assigning each focused project test.

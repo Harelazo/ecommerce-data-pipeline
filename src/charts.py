@@ -1,7 +1,9 @@
 import matplotlib.pyplot as plt
 import pandas as pd
 import os
+import logging
 
+logger = logging.getLogger(__name__)
 
 def ensure_charts_reports_folder_exists() -> None:
     os.makedirs("reports", exist_ok=True)
@@ -17,10 +19,18 @@ def create_revenue_by_category_chart(revenue_by_category_df: pd.DataFrame,) -> N
     ax.tick_params(axis="x", labelrotation=45)
     ax.set_ylabel("Revenue")
     fig.tight_layout()
-    ensure_charts_reports_folder_exists()
-    fig.savefig("reports/revenue_by_category.png")
-    plt.close(fig)
-
+    output_path = "reports/revenue_by_category.png"
+    try:
+        ensure_charts_reports_folder_exists()
+        fig.savefig(output_path)
+    except OSError as error:
+        logger.error("Could not save chart to %s: %s", output_path, error)
+        raise
+    else:
+        logger.info("Chart created successfully: %s", output_path)
+    finally:
+        plt.close(fig)
+        
 def create_best_selling_products_chart(best_selling_products_df: pd.DataFrame,) -> None:
     fig, ax = plt.subplots(figsize=(8, 5),)
 
@@ -31,9 +41,18 @@ def create_best_selling_products_chart(best_selling_products_df: pd.DataFrame,) 
     ax.set_ylabel("Product name")
     ax.invert_yaxis()
     fig.tight_layout()
-    ensure_charts_reports_folder_exists()
-    fig.savefig("reports/best_selling_products.png")
-    plt.close(fig)
+    output_path = "reports/best_selling_products.png"
+    try:
+        ensure_charts_reports_folder_exists()
+        fig.savefig(output_path)
+    except OSError as error:
+        logger.error("Could not save chart to %s: %s", output_path, error)
+        raise
+    else:
+        logger.info("Chart created successfully: %s", output_path)
+    finally:
+        plt.close(fig)
+
 
 def create_monthly_revenue_chart(monthly_revenue_df: pd.DataFrame,) -> None:
     fig, ax = plt.subplots(figsize=(8, 5),)
@@ -44,9 +63,16 @@ def create_monthly_revenue_chart(monthly_revenue_df: pd.DataFrame,) -> None:
     ax.tick_params(axis="x", labelrotation=45)
     ax.set_ylabel("Revenue")
     fig.tight_layout()
-    ensure_charts_reports_folder_exists()
-    fig.savefig("reports/monthly_revenue.png")
-    plt.close(fig)
-
+    output_path = "reports/monthly_revenue.png"
+    try:
+        ensure_charts_reports_folder_exists()
+        fig.savefig(output_path)
+    except OSError as error:
+        logger.error("Could not save chart to %s: %s", output_path, error)
+        raise
+    else:
+        logger.info("Chart created successfully: %s", output_path)
+    finally:
+        plt.close(fig)
 
        

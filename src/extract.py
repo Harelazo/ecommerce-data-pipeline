@@ -1,13 +1,19 @@
-import os
-
+import os   
+import logging
 import pandas as pd
 
 
-def csv_to_df(file_path: str) -> pd.DataFrame:
-    if not os.path.exists(file_path):
-        raise FileNotFoundError(f"File not found: {file_path}")
+logger = logging.getLogger(__name__)
 
-    return pd.read_csv(file_path)
+def csv_to_df(file_path: str) -> pd.DataFrame:
+    try:
+        df = pd.read_csv(file_path)
+    except FileNotFoundError:
+        logger.error("File not found: %s", file_path)
+        raise
+    else:
+        logger.info("DataFrame loaded successfully from %s", file_path)
+        return df
 
 
 
