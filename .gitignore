@@ -15,3 +15,6 @@ __pycache__/
 .LSOverride
 
 data/ecommerce.db
+
+# Personal learning and session notes
+bull.md/

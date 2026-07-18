@@ -4,7 +4,6 @@ import sqlite3
 import logging
 import pandas as pd
 
-
 from src.extract import (
     csv_to_df
 )
@@ -40,7 +39,7 @@ logging.basicConfig(
     format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
 )
 logger = logging.getLogger(__name__)
-
+logging.getLogger("matplotlib").setLevel(logging.WARNING)
 
 
 def run_pipeline() -> bool:
@@ -95,8 +94,6 @@ def run_pipeline() -> bool:
 
 
 
-
-
 def main() -> None:
     pipeline_succeeded = run_pipeline()
     if pipeline_succeeded:
@@ -111,3 +108,6 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()  
+
+
+
