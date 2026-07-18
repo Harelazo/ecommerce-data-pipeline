@@ -433,7 +433,7 @@ The application will:
 2. Clean and prepare the datasets.
 3. Run data-quality validations.
 4. Initialize the SQLite database.
-5. clear the existing database records.
+5. Clear the existing database records.
 6. Load the latest validated data.
 7. Execute SQL analytics.
 8. Display reports in the terminal.
